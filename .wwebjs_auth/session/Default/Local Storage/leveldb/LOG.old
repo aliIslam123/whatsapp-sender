@@ -1,0 +1,6 @@
+2025/09/09-22:59:48.916 3958 Reusing MANIFEST C:\Users\Administrator\Desktop\sender\.wwebjs_auth\session\Default\Local Storage\leveldb/MANIFEST-000001
+2025/09/09-22:59:48.917 3958 Recovering log #3
+2025/09/09-22:59:48.917 3958 Reusing old log C:\Users\Administrator\Desktop\sender\.wwebjs_auth\session\Default\Local Storage\leveldb/000003.log 
+2025/09/10-00:00:02.468 14fc Level-0 table #5: started
+2025/09/10-00:00:02.623 14fc Level-0 table #5: 20810 bytes OK
+2025/09/10-00:00:02.732 14fc Delete type=0 #3
