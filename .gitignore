@@ -1,4 +1,5 @@
-﻿node_modules
-.local-chromium
-puppeteer-core
 node_modules/
+.wwebjs_auth/
+.local-chromium/
+puppeteer-core/
+*.log
