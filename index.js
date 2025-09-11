@@ -1,6 +1,8 @@
 const express = require("express");
 const bodyParser = require("body-parser");
-const { Client, LocalAuth } = require("whatsapp-web.js");
+const { Client, RemoteAuth } = require("whatsapp-web.js");
+const { MongoStore } = require("wwebjs-mongo");
+const mongoose = require("mongoose");
 const qrcode = require("qrcode");
 
 const app = express();
@@ -8,41 +10,50 @@ app.use(bodyParser.json());
 
 let qrCodeData = null;
 let isClientReady = false;
+let client; // هنخليه يتعرف بعد اتصال MongoDB
 
-// إنشاء عميل واتساب
-const client = new Client({
-  authStrategy: new LocalAuth(),
-  puppeteer: {
-    headless: true,
-    args: [
-      "--no-sandbox",
-      "--disable-setuid-sandbox",
-      "--disable-dev-shm-usage",
-      "--disable-accelerated-2d-canvas",
-      "--no-first-run",
-      "--no-zygote",
-      "--single-process",
-      "--disable-gpu"
-    ],
-  },
+// الاتصال بـ MongoDB Atlas
+mongoose.connect(process.env.MONGO_URI).then(() => {
+  console.log("✅ متصل بقاعدة بيانات MongoDB Atlas");
+
+  const store = new MongoStore({ mongoose });
+
+  client = new Client({
+    authStrategy: new RemoteAuth({
+      store,
+      backupSyncIntervalMs: 600000, // كل 10 دقائق يرفع نسخة من السيشن
+    }),
+    puppeteer: {
+      headless: true,
+      args: [
+        "--no-sandbox",
+        "--disable-setuid-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-accelerated-2d-canvas",
+        "--no-first-run",
+        "--no-zygote",
+        "--single-process",
+        "--disable-gpu",
+      ],
+    },
+  });
+
+  // حفظ QR لما يتولد
+  client.on("qr", (qr) => {
+    qrCodeData = qr;
+    console.log("📲 افتح /qr من لينك Railway واعمل Scan للـ QR");
+  });
+
+  // أول ما الكلاينت يجهز
+  client.on("ready", () => {
+    isClientReady = true;
+    console.log("✅ WhatsApp Client جاهز!");
+  });
+
+  client.initialize();
 });
 
-// حفظ الـ QR عند توليده
-client.on("qr", (qr) => {
-  qrCodeData = qr;
-  console.log("📲 افتح المتصفح على /qr من خلال لينك Railway علشان تعمل Scan للـ QR");
-});
-
-// أول ما الكلاينت يجهز
-client.on("ready", () => {
-  isClientReady = true;
-  console.log("✅ WhatsApp Client جاهز!");
-});
-
-// تشغيل الكلاينت
-client.initialize();
-
-// Route لعرض QR في المتصفح
+// Route لعرض QR
 app.get("/qr", async (req, res) => {
   if (!qrCodeData) {
     return res.send("❌ مفيش QR متاح دلوقتي أو العميل جاهز بالفعل.");
@@ -67,7 +78,9 @@ app.post("/send", async (req, res) => {
   const { number, message } = req.body;
 
   if (!isClientReady) {
-    return res.status(401).send({ error: "❌ العميل مش متصل، لازم تعمل Scan للـ QR الأول" });
+    return res
+      .status(401)
+      .send({ error: "❌ العميل مش متصل، لازم تعمل Scan للـ QR الأول" });
   }
 
   if (!number || !message) {
